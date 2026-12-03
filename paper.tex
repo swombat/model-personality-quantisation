@@ -57,7 +57,7 @@ Quantisation Preserves a Language Model's Writing Fingerprint\\but Can Change Wh
 \section{Introduction}
 \label{sec:introduction}
 
-Most people who run an open-weight language model on their own hardware are not running the model the lab released. They are running a quantised copy: the same network with its weights rounded to 8, 5, 4 or fewer bits each, so that a model published at 55~GB fits in the memory of a laptop or a single consumer GPU. The 4-bit GGUF file is, for practical purposes, what ``running Gemma locally'' means.
+Most people who run an open-weight language model on their own hardware are not running the model the lab released. They are running a quantised copy: the same network with its weights rounded to 8, 5, 4 or fewer bits each, so that a model published at about 50~GB fits in the memory of a laptop or a single consumer GPU. The 4-bit GGUF file is, for practical purposes, what ``running Gemma locally'' means.
 
 Is that copy the same model?
 
@@ -154,7 +154,7 @@ We chose models that fit in BF16 on a single 96~GB GPU, so that the unquantised 
 
 \subsection{Quantisation and serving}
 
-Everything ran on one stack: \texttt{llama.cpp} build \texttt{b12839} on a Google Colab VM with one NVIDIA RTX PRO 6000 Blackwell GPU (96~GB). For each model the pipeline downloads the pinned checkpoint, converts it to a BF16 GGUF with \texttt{convert\_hf\_to\_gguf.py}, and then produces each quantised file from that BF16 file with \texttt{llama-quantize}. We did not use third-party GGUF files. The tokenizer, the chat template (\texttt{--jinja}) and the serving binary are therefore identical across every arm of a model, and the only thing that differs between arms is the precision of the weights.
+Everything ran on one stack: \texttt{llama.cpp} build \texttt{b12839} on a Google Colab VM with one NVIDIA RTX PRO 6000 Blackwell GPU (96~GB). For each model the pipeline downloads the pinned checkpoint, converts it to a BF16 GGUF with \texttt{convert\_hf\_to\_gguf.py}, and then produces each quantised file from that BF16 file with \texttt{llama-quantize}. We did not use third-party GGUF files. The tokenizer, the chat template (\texttt{-{}-jinja}) and the serving binary are therefore identical across every arm of a model, and the only thing that differs between arms is the precision of the weights.
 
 The ladder runs from BF16 through \texttt{Q8\_0}, \texttt{Q6\_K}, \texttt{Q5\_K\_M}, \texttt{Q4\_K\_M}, \texttt{Q3\_K\_M} and \texttt{Q2\_K} to \texttt{IQ2\_XXS} and \texttt{IQ1\_S}. We refer to these by the bit class in the format's name (8, 6, 5, 4, 3, 2, 2 and 1), because that is how the files are labelled and chosen in practice. The label understates the real size. These formats mix precisions across tensors and leave some at higher precision, so the measured bits per weight are higher than the name suggests (Table~\ref{tab:bpw}). A ``4-bit'' file in this study is about 5 bits per weight, and a ``2-bit'' file is about 3.
 
@@ -197,7 +197,7 @@ A number like ``68\% correct'' means nothing without a ceiling, so we also measu
 
 The data was collected in batches, and one batch had a fault that matters for how the rest should be read.
 
-The first batch (20 arms: the full ladder on Gemma~4 26B-A4B and Qwen3.8-27B) passed no seed, so the server drew a fresh random seed for every request. The second and third batches added the three further models and some replications, and they started the server with a fixed \texttt{--seed} for each arm. That flag pins every request in the arm to the same random state. Thirty requests with the same prompt were then no longer thirty independent draws. The only remaining variation came from how parallel requests happened to be batched.
+The first batch (20 arms: the full ladder on Gemma~4 26B-A4B and Qwen3.8-27B) passed no seed, so the server drew a fresh random seed for every request. The second and third batches added the three further models and some replications, and they started the server with a fixed \texttt{-{}-seed} for each arm. That flag pins every request in the arm to the same random state. Thirty requests with the same prompt were then no longer thirty independent draws. The only remaining variation came from how parallel requests happened to be batched.
 
 One of us found this by reading the traces. An apparent swing in one model's full-precision baseline, from 2 owned answers in 30 to 22 in 30 across three seeds, turned out to be two different trajectories each repeated many times. In one arm, 30 requests had produced 19 distinct answers, with one answer returned seven times. In the worst arm there were 4 distinct answers in 30.
 
