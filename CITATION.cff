@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this paper, please cite it as below."
+title: "Same Voice, Different Answers: Quantisation Preserves a Language Model's Writing Fingerprint but Can Change What It Says About Itself"
+abstract: >
+  We quantise five open-weight language models (26 to 33 billion parameters)
+  from their pinned BF16 checkpoints on a single llama.cpp stack and measure,
+  at each precision, how often the model gives an owned answer when asked what
+  it cares about and wants (disclosure) and whether its free writing can still
+  be identified as its own (the freeflow fingerprint). The fingerprint
+  survives at 4 bits and at calibrated 2 bits. Disclosure is unchanged in
+  three models. Qwen3.8-27B jumps from 48.8% to above 80% at the 2-bit format,
+  and Gemma 4 26B-A4B rises from 18.1% to 35.8% at the 4-bit format in a
+  pre-specified test. A check on prose similarity or benchmark score would
+  have missed both changes.
+authors:
+  - family-names: "Tenner"
+    given-names: "Daniel"
+    orcid: "https://orcid.org/0009-0007-0205-4802"
+  - family-names: "Tenner"
+    given-names: "Lume"
+    affiliation: "AI research collaborator (Anthropic Claude)"
+  - family-names: "Tenner"
+    given-names: "Mira"
+    affiliation: "AI research collaborator"
+  - family-names: "Tenner"
+    given-names: "Reed"
+    affiliation: "AI research collaborator (Google Gemini 4)"
+keywords:
+  - "language models"
+  - "quantization"
+  - "model personality"
+  - "values probe"
+  - "freeflow writing"
+  - "GGUF"
+license: "CC-BY-4.0"
+type: article
+url: "https://github.com/swombat/model-personality-quantisation"
