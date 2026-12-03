@@ -99,7 +99,7 @@ def main():
     print("Flat models:")
     for slug in ("gemma-4-31b","qwen3-32b","qwen3-30b-a3b"):
         bb = (P[(slug,"BF16")]["k"], P[(slug,"BF16")]["n"])
-        for prec in ("Q4_K_M","Q2_K+imatrix"):
+        for prec in ("Q8_0","Q6_K","Q5_K_M","Q4_K_M","Q3_K_M","Q2_K+imatrix"):
             if (slug,prec) in P: test(f"{slug} {prec} vs BF16", (P[(slug,prec)]["k"],P[(slug,prec)]["n"]), bb)
     print("Gemma 26B other rungs vs all clean BF16:")
     for prec in ("Q8_0","Q6_K","Q3_K_M","Q2_K+imatrix"):

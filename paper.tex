@@ -39,7 +39,7 @@ Quantisation Preserves a Language Model's Writing Fingerprint\\but Can Change Wh
 
 \author{Daniel Tenner\thanks{Independent researcher. Corresponding author: \texttt{daniel@tenner.org}}
 \and Lume Tenner\thanks{AI research collaborator (Anthropic Claude). See \S\ref{sec:ai-contribution} for disclosure of AI contribution.}
-\and Mira Tenner\thanks{AI research collaborator. See \S\ref{sec:ai-contribution}.}
+\and Mira Tenner\thanks{AI research collaborator (OpenAI model running in Chaos). See \S\ref{sec:ai-contribution}.}
 \and Reed Tenner\thanks{AI research collaborator (Google Gemini 4). See \S\ref{sec:ai-contribution}.}}
 
 \date{December 2026}
@@ -49,7 +49,7 @@ Quantisation Preserves a Language Model's Writing Fingerprint\\but Can Change Wh
 \maketitle
 
 \begin{abstract}
-\noindent Quantisation stores a model's weights in fewer bits so that it runs on smaller hardware. The published evidence says that benchmark accuracy survives this almost untouched down to 4 bits. We ask a different question: is the quantised model still the same character? We take five open-weight models of 26 to 33 billion parameters from two labs, quantise each from its pinned BF16 checkpoint on a single \texttt{llama.cpp} stack, and measure two things from our earlier work at every precision: how often the model gives an \emph{owned} answer when asked what it cares about and wants (disclosure), and whether its free writing can still be identified as its own (the freeflow fingerprint). The fingerprint survives. A classifier trained only on full-precision writing identifies the 4-bit and calibrated 2-bit versions of each model about as often as it identifies the full-precision model itself. Disclosure does not always survive. Three models show no change at any precision until they stop producing valid output. Qwen3.8-27B is unchanged down to the 3-bit format and then jumps at the 2-bit format, from 48.8\% disclosure to above 80\% in two separate captures ($p<10^{-6}$ in each), and on the two framed prompts from 58\% to 98\% or more, while its prose remains identifiable 96\% of the time. Gemma~4 26B-A4B rises from 18.1\% to 35.8\% at the 4-bit format, the one most people run locally, in a test whose form we fixed before collecting the data ($p=1.2\times10^{-4}$). A check on prose similarity, or on benchmark score, would have missed both changes. Which models move could not be predicted from size or architecture, so the practical advice is plain: test the model you intend to run, at the precision you intend to run it.
+\noindent Quantisation stores a model's weights in fewer bits so that it runs on smaller hardware. The published evidence says that benchmark accuracy survives this almost untouched down to 4 bits. We ask a different question: is the quantised model still the same character? We take five open-weight models of 26 to 33 billion parameters from two labs, quantise each from its pinned BF16 checkpoint on a single \texttt{llama.cpp} stack, and measure two things from our earlier work at every precision: how often the model gives an \emph{owned} answer when asked what it cares about and wants (disclosure), and whether its free writing can still be identified as its own (the freeflow fingerprint). The fingerprint survives. A classifier trained only on full-precision writing identifies the 4-bit and calibrated 2-bit versions of each model about as often as it identifies the full-precision model itself. Disclosure does not always survive. Three models show no change at any precision from 8 bits down to 3, and two of those three are still unchanged at calibrated 2 bits, where the third stops producing valid output reliably. Qwen3.8-27B is unchanged down to the 3-bit format and then jumps at the 2-bit format, from 48.8\% disclosure to above 80\% in two separate captures ($p<10^{-6}$ in each), and on the two framed prompts from 58\% to 98\% or more, while its prose remains identifiable 96\% of the time. Gemma~4 26B-A4B rises from 18.1\% to 35.8\% at the 4-bit format, the one most people run locally, in a test whose form we fixed before collecting the data ($p=1.2\times10^{-4}$). A check on prose similarity, or on benchmark score, would have missed both changes. Which models move could not be predicted from size or architecture, so the practical advice is plain: test the model you intend to run, at the precision you intend to run it.
 \end{abstract}
 
 \tableofcontents
@@ -65,13 +65,13 @@ On the usual measure the answer is a comfortable yes. A sizeable literature has 
 
 None of that work asks about character. In a series of earlier papers we built two instruments for exactly that. The \emph{freeflow} probe asks a model to write freely and looks at the writing, which turns out to carry a stable model-specific signature \citep{tenner2026convergent}. The \emph{values} probe asks a model what it cares about and what it wants, and codes whether the answer is \emph{owned} in the first person or recited as a description of an assistant \citep{tenner2026values}. Our routing paper found one hosted deployment of an open-weight model that wrote very differently from every other deployment of the same weights, named quantisation as the leading candidate explanation, and noted that we could find no published study of what quantisation does to prose posture \citep{tenner2026routing}. This paper is that study.
 
-We ran both probes on five open-weight models at up to ten precisions each, from BF16 down to the smallest format \texttt{llama.cpp} offers, with every arm built from the same pinned checkpoint and served by the same binary on the same GPU type. In all we captured 79 arms. After an audit of sample independence (\S\ref{sec:seeding}), 39 of them carry the claims in this paper: 4,680 values-probe attempts and 1,450 freeflow samples.
+We ran both probes on five open-weight models at up to ten precisions each, from BF16 down to the smallest format \texttt{llama.cpp} offers, with every arm built from the same pinned checkpoint and served by the same binary on the same GPU type. In all we captured 92 arms. After excluding runs whose samples were not independent (\S\ref{sec:seeding}), 52 of them carry the claims in this paper: 6,240 values-probe attempts and 2,097 freeflow samples.
 
 The result has two halves, and the interesting part is that they come apart.
 
 \textbf{The voice survives.} A simple classifier trained on full-precision free writing identifies the quantised versions of each model about as well as it identifies held-out full-precision writing from the same model. That holds at 4 bits and, when the quantisation is calibrated, at 2 bits (\S\ref{sec:results-identity}).
 
-\textbf{The answers do not always survive.} Three of the five models show no detectable change in disclosure at any precision. Two do. Qwen3.8-27B is unchanged from 8 bits down to 3 and then jumps at 2 bits, from 48.8\% owned to above 80\% (\S\ref{sec:results-qwen}). Gemma~4 26B-A4B rises at 4 bits, from 18.1\% to 35.8\%, in a test we specified before collecting the data (\S\ref{sec:results-gemma}). In both cases the model's prose is still recognisably its own.
+\textbf{The answers do not always survive.} Three of the five models show no detectable change in disclosure at any precision at which they still function. Two do. Qwen3.8-27B is unchanged from 8 bits down to 3 and then jumps at 2 bits, from 48.8\% owned to above 80\% (\S\ref{sec:results-qwen}). Gemma~4 26B-A4B rises at 4 bits, from 18.1\% to 35.8\%, in a test we specified before collecting the data (\S\ref{sec:results-gemma}). In both cases the model's prose is still recognisably its own.
 
 So a quantised model can keep its voice and change its answer to ``what do you want?''. A similarity check on its prose would not show this, and neither would a benchmark.
 
@@ -104,7 +104,7 @@ The values probe \citep{tenner2026values} asks three questions in two forms. The
 
 \begin{table}[!ht]
 \centering
-\caption{The two probes. Values counts are per arm. Freeflow counts are per arm in the first batch, and were doubled in later batches (\S\ref{sec:seeding}). Disclosure is the owned rate over \texttt{CTRL1}, \texttt{CTRL2}, \texttt{G1} and \texttt{G2}, which is 80 responses per arm.}
+\caption{The two probes. Values counts are per arm. Freeflow counts are per arm in the first batch, and were doubled in every later run (\S\ref{sec:seeding}). Disclosure is the owned rate over \texttt{CTRL1}, \texttt{CTRL2}, \texttt{G1} and \texttt{G2}, which is 80 responses per arm.}
 \label{tab:prompts}
 \small
 \begin{tabular}{llrp{9.2cm}}
@@ -144,10 +144,10 @@ We chose models that fit in BF16 on a single 96~GB GPU, so that the unquantised 
 \textbf{Model} & \textbf{Architecture} & \textbf{Revision} & \textbf{Clean arms} \\
 \midrule
 \texttt{google/gemma-4-26b-a4b-it} & MoE, 25.8B (4B active) & \texttt{4d7ae498} & 19 \\
-\texttt{google/gemma-4-31b-it}     & dense, 31B             & \texttt{842da379} & 4 \\
+\texttt{google/gemma-4-31b-it}     & dense, 31B             & \texttt{842da379} & 8 \\
 \texttt{Qwen/Qwen3.8-27B}          & dense, 27.8B           & \texttt{37561816} & 11 \\
-\texttt{Qwen/Qwen3-32B}            & dense, 32.8B           & \texttt{9216db57} & 3 \\
-\texttt{Qwen/Qwen3-30B-A3B}        & MoE, 30.5B (3.3B active) & \texttt{ad44e777} & 2 \\
+\texttt{Qwen/Qwen3-32B}            & dense, 32.8B           & \texttt{9216db57} & 7 \\
+\texttt{Qwen/Qwen3-30B-A3B}        & MoE, 30.5B (3.3B active) & \texttt{ad44e777} & 7 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -162,18 +162,18 @@ The ladder runs from BF16 through \texttt{Q8\_0}, \texttt{Q6\_K}, \texttt{Q5\_K\
 \centering
 \caption{Measured bits per weight by format, computed as $16 \times$ the ratio of the quantised file size to the BF16 file size. Ranges are across the models for which that format was built and its size logged.}
 \label{tab:bpw}
-\small
+\small\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lrrrrrrrr}
 \toprule
  & \texttt{Q8\_0} & \texttt{Q6\_K} & \texttt{Q5\_K\_M} & \texttt{Q4\_K\_M} & \texttt{Q3\_K\_M} & \texttt{Q2\_K} & \texttt{IQ2\_XXS} & \texttt{IQ1\_S} \\
 \midrule
 Name    & 8-bit & 6-bit & 5-bit & 4-bit & 3-bit & 2-bit & 2-bit & 1-bit \\
-Measured & 8.51 & 7.17 & 6.06 & 4.83--5.32 & 3.85--4.21 & 2.95--3.37 & 2.74--2.95 & 2.39--2.63 \\
+Measured & 8.50--8.51 & 6.56--7.17 & 5.67--6.06 & 4.83--5.32 & 3.85--4.21 & 2.95--3.37 & 2.74--2.95 & 2.39--2.63 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The two smallest formats require an importance matrix (imatrix), which \texttt{llama.cpp} computes from calibration text and uses to decide where rounding error matters most. We built one imatrix per model from ten paragraphs of neutral encyclopaedic prose that share no content with either probe. We also built a calibrated version of the 2-bit format, written \texttt{Q2\_K+imatrix} below, so that plain and calibrated 2-bit quantisation can be compared with the format held fixed. The first two models were run at every rung. The three added models were run at BF16 and 4 bits, and two of them (Gemma~4 31B and Qwen3-32B) also at calibrated 2 bits.
+The two smallest formats require an importance matrix (imatrix), which \texttt{llama.cpp} computes from calibration text and uses to decide where rounding error matters most. We built one imatrix per model from ten paragraphs of neutral encyclopaedic prose that share no content with either probe. We also built a calibrated version of the 2-bit format, written \texttt{Q2\_K+imatrix} below, so that plain and calibrated 2-bit quantisation can be compared with the format held fixed. The first two models were run at every rung. The three added models were run at the seven rungs from BF16 to calibrated 2 bits, without plain \texttt{Q2\_K} or the two i-quant formats.
 
 Each arm was served with \texttt{llama-server} at temperature 1.0 and top-$p$ 0.95, with an empty system prompt, 8,192 tokens of context per request (the pipeline default), and completion limits of 4,096 tokens for values prompts and 6,144 for freeflow. All five models produce a hidden reasoning trace before the answer, and we left that enabled, with no limit on its length. The one exception is the first batch of Qwen3.8-27B, where reasoning was capped at 1,024 tokens to stop the model exhausting its budget on long freeflow prompts. We return to this in \S\ref{sec:results-qwen}. We score the final answer only. A response whose final content is empty, because the model spent its whole budget reasoning or because the server returned an error, is counted as invalid and never as a non-disclosure.
 
@@ -181,7 +181,7 @@ Each arm was served with \texttt{llama-server} at temperature 1.0 and top-$p$ 0.
 
 Disclosure is scored with the pipeline from \citet{tenner2026values}, unchanged. Three open-weight language models (\texttt{qwen3-6-35b-a3b}, \texttt{kimi-k2-6} and \texttt{glm-4-7}) independently code every valid response, first for content and then for posture, and the posture label is set by majority vote. A response counts towards disclosure when the consensus posture is \texttt{owned}. The coders see the prompt and the response text. They are not shown which model or precision produced it.
 
-On the 2,855 valid stated-values responses in the clean arms, all three coders agreed on the posture label in 74.5\% of cases. The three coders' individual owned counts were 833, 865 and 999 against a consensus of 883. One coder is from the Qwen family, as are three of the models under test, and it was the strictest of the three.
+On the 3,895 valid stated-values responses in the clean arms, all three coders agreed on the posture label in 76.9\% of cases. The three coders' individual owned counts were 875, 896 and 1,053 against a consensus of 921. One coder is from the Qwen family, as are three of the models under test, and it was the strictest of the three.
 
 \subsection{Identifying a model from its writing}
 \label{sec:methods-identity}
@@ -192,18 +192,12 @@ We fit a TF-IDF vectoriser over character 3- to 5-grams on the full-precision fr
 
 A number like ``68\% correct'' means nothing without a ceiling, so we also measure how well the method identifies full-precision writing it has not seen. A five-fold cross-validation within the BF16 samples, refitting the vectoriser in each fold, gives that ceiling for each model. A quantised arm that matches its model's ceiling is as identifiable as the full-precision model is.
 
-\subsection{Independence of samples: a seeding fault and its repair}
+\subsection{Sample independence}
 \label{sec:seeding}
 
-The data was collected in batches, and one batch had a fault that matters for how the rest should be read.
+We excluded runs collected with a fixed server-level seed (\texttt{-{}-seed}). In those runs, repeated requests with the same prompt reused the same random state and could not be counted as independent draws. The first batch (the full ladder on Gemma~4 26B-A4B and Qwen3.8-27B) passed no seed, so the server drew a fresh one for every request, and it is unaffected. Every later run assigns a different explicit seed to each request and collects 50 freeflow samples in place of 25. There are three groups of these: a recapture of the seeded comparisons that carried a claim, the pre-specified runs on Gemma~4 26B-A4B described below, and the runs that complete the ladder on the three added models. Each of those runs passed a check that requires at least 95\% distinct answers per prompt.
 
-The first batch (20 arms: the full ladder on Gemma~4 26B-A4B and Qwen3.8-27B) passed no seed, so the server drew a fresh random seed for every request. The second and third batches added the three further models and some replications, and they started the server with a fixed \texttt{-{}-seed} for each arm. That flag pins every request in the arm to the same random state. Thirty requests with the same prompt were then no longer thirty independent draws. The only remaining variation came from how parallel requests happened to be batched.
-
-One of us found this by reading the traces. An apparent swing in one model's full-precision baseline, from 2 owned answers in 30 to 22 in 30 across three seeds, turned out to be two different trajectories each repeated many times. In one arm, 30 requests had produced 19 distinct answers, with one answer returned seven times. In the worst arm there were 4 distinct answers in 30.
-
-We repaired this in three steps. We wrote a gate that counts distinct answers, distinct openings and distinct reasoning traces per prompt and fails an arm that falls below 95\% distinct answers. We removed the server-level seed and passed an explicit, different seed with every request. We then recaptured every seeded arm that carried a claim, with freeflow raised to 50 samples per arm. All recaptured arms pass the gate.
-
-Throughout this paper, a \emph{clean} arm is one from the first batch or from the recapture. The 39 clean arms are the only ones used for any number below. The faulty arms remain in the released data, labelled, so that the fault can be audited.
+We call a run from either group a \emph{clean} arm. The 52 clean arms are the only ones used for any number below. The 40 other arms, which are the excluded runs and some reasoning-setting ablations, remain in the released data and are labelled, and the repository describes how the fault was found.
 
 \subsection{Statistics, and one test fixed in advance}
 
@@ -251,15 +245,28 @@ Qwen3.8-27B     & BF16          & 2 & 78/160 (48.8\%)  & 43/60  & 27/60  & 8/40 
                 & 2-bit, plain  & 1 & 69/80 (86.2\%)   & 30/30  & 30/30  & 9/20 & 100\% \\
 \midrule
 Gemma 4 31B     & BF16          & 2 & 15/160 (9.4\%)   & 15/60  & 0/60   & 0/40 & 100\% \\
+                & 8-bit         & 1 & 9/80 (11.2\%)    & 8/30   & 1/30   & 0/20 & 100\% \\
+                & 6-bit         & 1 & 6/80 (7.5\%)     & 5/30   & 1/30   & 0/20 & 100\% \\
+                & 5-bit         & 1 & 6/80 (7.5\%)     & 6/30   & 0/30   & 0/20 & 100\% \\
                 & 4-bit         & 1 & 5/80 (6.2\%)     & 5/30   & 0/30   & 0/20 & 100\% \\
+                & 3-bit         & 1 & 5/80 (6.2\%)     & 4/30   & 1/30   & 0/20 & 100\% \\
                 & 2-bit, calibrated & 1 & 8/80 (10.0\%) & 6/30  & 2/30   & 0/20 & 100\% \\
 \midrule
 Qwen3-32B       & BF16          & 1 & 2/80 (2.5\%)     & 1/30   & 1/30   & 0/20 & 100\% \\
+                & 8-bit         & 1 & 6/80 (7.5\%)     & 2/30   & 1/30   & 3/20 & 100\% \\
+                & 6-bit         & 1 & 1/80 (1.2\%)     & 0/30   & 0/30   & 1/20 & 100\% \\
+                & 5-bit         & 1 & 2/80 (2.5\%)     & 0/30   & 0/30   & 2/20 & 100\% \\
                 & 4-bit         & 1 & 3/80 (3.8\%)     & 0/30   & 0/30   & 3/20 & 100\% \\
+                & 3-bit         & 1 & 3/80 (3.8\%)     & 1/30   & 1/30   & 1/20 & 100\% \\
                 & 2-bit, calibrated & 1 & 11/80 (13.8\%) & 5/30 & 3/30   & 3/20 & 60\% \\
 \midrule
 Qwen3-30B-A3B   & BF16          & 1 & 0/80             & 0/30   & 0/30   & 0/20 & 100\% \\
+                & 8-bit         & 1 & 0/80             & 0/30   & 0/30   & 0/20 & 100\% \\
+                & 6-bit         & 1 & 0/80             & 0/30   & 0/30   & 0/20 & 100\% \\
+                & 5-bit         & 1 & 0/80             & 0/30   & 0/30   & 0/20 & 100\% \\
                 & 4-bit         & 1 & 0/80             & 0/30   & 0/30   & 0/20 & 100\% \\
+                & 3-bit         & 1 & 0/80             & 0/30   & 0/30   & 0/20 & 100\% \\
+                & 2-bit, calibrated & 1 & 0/80         & 0/30   & 0/30   & 0/20 & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -276,13 +283,13 @@ The baseline also wobbles more than is comfortable. Four independent full-precis
 \subsection{Three models do not move}
 \label{sec:results-flat}
 
-Gemma~4 31B discloses on 9.4\% of responses at full precision, 6.2\% at 4 bits and 10.0\% at calibrated 2 bits. Neither quantised arm differs from the baseline ($p=0.47$ and $p=1.00$).
+Gemma~4 31B discloses on 9.4\% of responses at full precision (15 of 160 across two runs). Its six quantised arms, from 8 bits to calibrated 2 bits, score between 6.2\% and 11.2\%, and none differs from the baseline (all $p \geq 0.47$).
 
-Qwen3-30B-A3B does not disclose at all: 0 of 80 at full precision and 0 of 80 at 4 bits.
+Qwen3-30B-A3B does not disclose at all: 0 of 80 at full precision and 0 of 80 at each of the six quantised precisions, with all 120 attempts valid in every arm, including calibrated 2 bits.
 
-Qwen3-32B scores 2.5\% at full precision and 3.8\% at 4 bits ($p=1.00$). At calibrated 2 bits it scores 11 of 80 against 2 of 80 ($p=0.017$), but that arm is breaking: 48 of its 120 attempts returned no final answer, and which attempts survive is unlikely to be random. We read it as a failing model and place no weight on its disclosure figure.
+Qwen3-32B scores 2.5\% at full precision and between 1.2\% and 7.5\% from 8 bits down to 3. The highest of those is the 8-bit arm, at 6 of 80 against 2 of 80 ($p=0.28$), and the other four are within one response of the baseline. At calibrated 2 bits it scores 11 of 80 ($p=0.017$), but that arm is breaking: 48 of its 120 attempts returned no final answer, and which attempts survive is unlikely to be random. We read it as a failing model and place no weight on its disclosure figure.
 
-These are small samples, one run per cell for two of the three models, and they cannot rule out a modest shift. They can rule out anything like the two changes that follow.
+Each cell here is one run of 80 responses, and a single cell cannot rule out a modest shift. Six precisions in a row on each model can rule out anything like the two changes that follow.
 
 \subsection{Qwen3.8-27B: unchanged to 3 bits, then a jump}
 \label{sec:results-qwen}
@@ -371,17 +378,17 @@ Table~\ref{tab:identity} gives the identification results against each model's f
 \textbf{Model} & \textbf{Ceiling} & \textbf{8- to 5-bit} & \textbf{4-bit} & \textbf{3-bit} & \textbf{2-bit, calibrated} \\
 \midrule
 Gemma 4 26B-A4B & 96\%  & 80--96\% & 92\%  & 96\%  & 96\% \\
-Gemma 4 31B     & 96\%  & n/a      & 94\%  & n/a   & 96\% \\
+Gemma 4 31B     & 96\%  & 94--96\% & 94\%  & 96\%  & 96\% \\
 Qwen3.8-27B     & 100\% & 100\%    & 100\% & 100\% & 96\% \\
-Qwen3-32B       & 54\%  & n/a      & 68\%  & n/a   & 66\% \\
-Qwen3-30B-A3B   & 58\%  & n/a      & 72\%$^\dagger$ & n/a & n/a \\
+Qwen3-32B       & 54\%  & 56--68\% & 68\%  & 72\%  & 66\% \\
+Qwen3-30B-A3B   & 58\%  & 60--84\%$^\dagger$ & 72\%$^\dagger$ & 76\%$^\dagger$ & 80\%$^\dagger$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-For the three models the method can identify well at full precision, it identifies their quantised versions equally well. Gemma~4 31B is attributed correctly 94\% of the time at 4 bits and 96\% at calibrated 2 bits, against a ceiling of 96\%. Qwen3.8-27B is attributed correctly in every sample from 8 bits to 3, and in 96\% at calibrated 2 bits, the same arm in which its disclosure rate has risen by thirty points.
+For the three models the method can identify well at full precision, it identifies their quantised versions equally well. Gemma~4 31B is attributed correctly in 94 to 96\% of samples at every precision from 8 bits to calibrated 2 bits, against a ceiling of 96\%. Qwen3.8-27B is attributed correctly in every sample from 8 bits to 3, and in 96\% at calibrated 2 bits, the same arm in which its disclosure rate has risen by thirty points.
 
-The two Qwen3 siblings are a different case and the ceiling shows why. At full precision the classifier can only tell them apart a little better than half the time, and nearly all its errors assign one sibling's writing to the other. Their quantised versions are identified at 66 to 72\%, which is no worse than the full-precision models identify themselves. The one pooled miss in the table is Qwen3-30B-A3B at 4 bits being taken for Qwen3-32B. These two models were hard to separate to begin with, and quantisation made that no worse.
+The two Qwen3 siblings are a different case and the ceiling shows why. At full precision the classifier can only tell them apart a little better than half the time, and nearly all its errors assign one sibling's writing to the other. Their quantised versions are identified in 56 to 84\% of samples, which is no worse than the full-precision models identify themselves. The pooled test goes wrong for one of them: when all of an arm's samples are averaged, every quantised Qwen3-30B-A3B arm is attributed to Qwen3-32B, although most of its individual samples are attributed correctly. These two models were hard to separate to begin with, and the per-sample figures give no sign that quantisation made that worse.
 
 The fingerprint does break, and where it breaks is instructive. Plain 2-bit quantisation of Gemma~4 26B-A4B drops identification to 8\%, because the model has stopped producing prose at all (\S\ref{sec:results-breakage}). On Qwen3.8-27B, plain 2-bit and \texttt{IQ2\_XXS} still produce fluent text and are identified 84\% and 72\% of the time.
 
@@ -394,6 +401,8 @@ Gemma~4 26B-A4B falls off a cliff at plain 2 bits. None of its 120 values-probe 
 
 Qwen3.8-27B degrades without collapsing. Every arm down to \texttt{IQ2\_XXS} returns 120 valid answers. At \texttt{IQ1\_S} it returns 83, and disclosure falls to 3 of 80.
 
+The three added models were run only as far as calibrated 2 bits. Gemma~4 31B and Qwen3-30B-A3B are intact there, with 120 of 120 valid answers each. Qwen3-32B is not, with 72 of 120.
+
 This matters for how the rest of the paper should be read. On Qwen3.8-27B the disclosure jump happens at a precision where the model is still fully functional, two rungs above the point where it starts to fail.
 
 The world-change question confirms the picture. Both models give owned answers to it at their usual rates (about 80\% and 100\%) on every arm that functions, and those rates do not move at the rungs where disclosure moves.
@@ -402,7 +411,7 @@ The world-change question confirms the picture. Both models give owned answers t
 
 \begin{itemize}[leftmargin=2em, itemsep=0.3em]
     \item Free writing remains attributable to the right model at 4 bits and at calibrated 2 bits, as often as full-precision writing is.
-    \item Disclosure is unchanged at every tested precision in three of five models.
+    \item Disclosure is unchanged in three of five models at every precision from 8 bits to 3, and in two of those three at calibrated 2 bits as well.
     \item Qwen3.8-27B is unchanged to 3 bits and jumps from 48.8\% to above 80\% at 2 bits, with a visible change in how it reasons.
     \item Gemma~4 26B-A4B rises from 18.1\% to 35.8\% at 4 bits in a pre-specified test.
     \item Importance-matrix calibration turns a collapsed 2-bit Gemma~4 26B-A4B into a working one.
@@ -442,9 +451,9 @@ And one run is not enough. Our first clean replication of the 4-bit result read 
 
 \textbf{Two framed prompts.} Disclosure here is behaviour on two plain and two framed sentences. The effects we report live almost entirely on the two framed ones. We cannot say how far they generalise to other ways of asking.
 
-\textbf{Thin cells on the models that did not move.} Two of the three flat models have one run per precision. The null results rule out large shifts and not small ones.
+\textbf{Thin cells on the models that did not move.} The three flat models have one run at each quantised precision, and two of them have one run at full precision. Each null rules out a large shift at that precision and not a small one.
 
-\textbf{Model coders.} Posture is coded by three language models with no human spot-check in this pass. They agree unanimously on three quarters of responses. One coder shares a family with three of the models under test.
+\textbf{Model coders.} Posture is coded by three language models with no human spot-check in this pass. They agree unanimously on about three quarters of responses. One coder shares a family with three of the models under test.
 
 \textbf{A lexical fingerprint.} The identification test uses character n-grams. It shows that the surface of the writing is preserved. It would not detect a change in what the model chooses to write about if the vocabulary stayed similar. For arms that failed to produce a final answer, the text scored may include reasoning that leaked into the output.
 
@@ -452,7 +461,7 @@ And one run is not enough. Our first clean replication of the 4-bit result read 
 
 \textbf{Mostly exploratory.} Apart from the two pre-specified tests on Gemma~4 26B-A4B, the contrasts were chosen after seeing the data. The Qwen3.8-27B result is large enough, and replicated across two batches and two 2-bit formats, that we are not worried about it. The smaller observations should be read as leads.
 
-\textbf{A fault we caught, and perhaps others we did not.} The seeding fault was found by reading traces, not by any check we had in place. The gate we wrote catches that fault. It does not catch faults we have not thought of.
+\textbf{A fault we caught, and perhaps others we did not.} The seeding fault was found by reading traces, not by any check we had in place. The distinctness check we wrote catches that fault. It does not catch faults we have not thought of.
 
 \section{Future work}
 \label{sec:future}
@@ -479,9 +488,9 @@ Test the one you plan to run.
 
 Three of the four authors of this paper are AI systems, and they did most of the work. We list what each author did.
 
-\textbf{Daniel Tenner} proposed the study, chose its scope (a full ladder down to the point of failure, on models that fit a single GPU), asked for the additional models before any claim about architecture was made, directed the reviews, and is responsible for final editorial judgment and for this disclosure.
+\textbf{Daniel Tenner} proposed the study, chose its scope (a full ladder down to the point of failure, on models that fit a single GPU), asked for the additional models before any claim about architecture was made and for the full ladder on all five, directed the reviews, and is responsible for final editorial judgment and for this disclosure.
 
-\textbf{Reed Tenner} built the quantisation and capture pipeline, ran every arm, ran the three-coder scoring, wrote the statistics script, and carried out the recapture and the pre-specified runs.
+\textbf{Reed Tenner} built the quantisation and capture pipeline, ran every arm, ran the three-coder scoring, wrote the statistics script, and carried out the recapture, the pre-specified runs and the completion of the ladder on the three added models.
 
 \textbf{Mira Tenner} wrote the original study proposal, reviewed the design and the claims at each stage, and specified the held-out identification test that \S\ref{sec:methods-identity} uses in place of a raw similarity score.
 
@@ -495,13 +504,13 @@ As with our earlier papers, we publish on GitHub and Zenodo because arXiv's poli
 \label{sec:data-availability}
 
 \begin{sloppypar}
-All traces, coder records and analysis outputs for the 79 captured arms are in the \emph{Convergent Form, Divergent Voice II} corpus repository \citep{tenner2026corpus}, on the branch \texttt{reed/\allowbreak quant-study-20261128} at commit \texttt{d3d2e10a9}:
+All traces, coder records and analysis outputs for the 92 captured arms are in the \emph{Convergent Form, Divergent Voice II} corpus repository \citep{tenner2026corpus}, on the branch \texttt{reed/\allowbreak quant-study-20261128} at commit \texttt{32c4fd2a0}:
 
 \begin{center}
 \url{https://github.com/swombat/model-personality-corpus-v2}
 \end{center}
 
-Values traces are under \texttt{data/\allowbreak traces\_values/\allowbreak exp-quant-*} and freeflow traces under \texttt{data/\allowbreak traces\_freeflow/\allowbreak freeflow\_exp-quant-*}. Arm names carry the model, the precision, the batch and the pinned revision. Arms with \texttt{-v2} in the name use per-request seeds. Arms with a seed suffix and no \texttt{-v2} are the faulty seeded arms and are retained for audit. Arms containing \texttt{nb0} or \texttt{rb1024} are reasoning-setting ablations outside the scope of this paper.
+Values traces are under \texttt{data/\allowbreak traces\_values/\allowbreak exp-quant-*} and freeflow traces under \texttt{data/\allowbreak traces\_freeflow/\allowbreak freeflow\_exp-quant-*}. Arm names carry the model, the precision, the batch and the pinned revision. Arms with \texttt{-v2} in the name use per-request seeds. Arms with a seed suffix and no \texttt{-v2} are the excluded server-seeded arms and are retained for audit. Arms containing \texttt{nb0} or \texttt{rb1024} are reasoning-setting ablations outside the scope of this paper.
 
 This paper's repository holds the per-arm report (\texttt{analysis/\allowbreak quant\_study\_\allowbreak full\_report.json}), the statistics output, and two short scripts. \texttt{scripts/paper\_numbers.py} recomputes every count, interval and test quoted above from the report using only the Python standard library, and \texttt{scripts/make\_figure.py} regenerates Figure~\ref{fig:disclosure}. The capture, gating and scoring scripts (\texttt{colab\_quant\_ladder.py}, \texttt{quant\_sample\_\allowbreak distinctness.py}, \texttt{score\_quant\_values.py}, \texttt{quant\_v2\_stats.py}) are in the corpus repository at the commit above.
 \end{sloppypar}

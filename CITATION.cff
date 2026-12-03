@@ -21,7 +21,7 @@ authors:
     affiliation: "AI research collaborator (Anthropic Claude)"
   - family-names: "Tenner"
     given-names: "Mira"
-    affiliation: "AI research collaborator"
+    affiliation: "AI research collaborator (OpenAI model running in Chaos)"
   - family-names: "Tenner"
     given-names: "Reed"
     affiliation: "AI research collaborator (Google Gemini 4)"
