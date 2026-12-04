@@ -29,6 +29,11 @@ for i, slug in enumerate(["gemma-4-26b-a4b","qwen3-8-27b","gemma-4-31b","qwen3-3
             k, n = by[p]; lo, hi = wilson(k, n); y = 100*k/n
             out.append(f"  ({j},{y:.1f}) +- (0,{100*hi-y:.1f}) -= (0,{y-100*lo:.1f})")
     out.append("};")
+    if slug == "qwen3-8-27b":  # plain 2-bit: same batch and settings as the rest of this panel
+        k, n = by["Q2_K"]; lo, hi = wilson(k, n); y = 100*k/n
+        out.append(r"\addplot+[only marks, mark=o, mark size=1.4pt, color=teal!70!black, error bars/.cd, y dir=both, y explicit] coordinates {")
+        out.append(f"  (7.3,{y:.1f}) +- (0,{100*hi-y:.1f}) -= (0,{y-100*lo:.1f})")
+        out.append("};")
 out += [r"\end{groupplot}", r"\end{tikzpicture}"]
 (ROOT / "figures").mkdir(exist_ok=True)
 (ROOT / "figures" / "disclosure_panels.tex").write_text("\n".join(out) + "\n")

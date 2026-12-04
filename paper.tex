@@ -67,7 +67,7 @@ None of that work asks about character. In a series of earlier papers we built t
 
 We ran both probes on five open-weight models at up to ten precisions each, from BF16 down to the smallest format \texttt{llama.cpp} offers, with every arm built from the same pinned checkpoint and served by the same binary on the same GPU type. In all we captured 92 arms. After excluding runs whose samples were not independent (\S\ref{sec:seeding}), 52 of them carry the claims in this paper: 6,240 values-probe attempts and 2,097 freeflow samples.
 
-The result has two halves, and the interesting part is that they come apart.
+The result has two parts.
 
 \textbf{The voice survives.} A simple classifier trained on full-precision free writing identifies the quantised versions of each model about as well as it identifies held-out full-precision writing from the same model. That holds at 4 bits and, when the quantisation is calibrated, at 2 bits (\S\ref{sec:results-identity}).
 
@@ -153,6 +153,7 @@ We chose models that fit in BF16 on a single 96~GB GPU, so that the unquantised 
 \end{table}
 
 \subsection{Quantisation and serving}
+\label{sec:serving}
 
 Everything ran on one stack: \texttt{llama.cpp} build \texttt{b12839} on a Google Colab VM with one NVIDIA RTX PRO 6000 Blackwell GPU (96~GB). For each model the pipeline downloads the pinned checkpoint, converts it to a BF16 GGUF with \texttt{convert\_hf\_to\_gguf.py}, and then produces each quantised file from that BF16 file with \texttt{llama-quantize}. We did not use third-party GGUF files. The tokenizer, the chat template (\texttt{-{}-jinja}) and the serving binary are therefore identical across every arm of a model, and the only thing that differs between arms is the precision of the weights.
 
@@ -213,7 +214,7 @@ Figure~\ref{fig:disclosure} and Table~\ref{tab:disclosure} give the whole disclo
 \begin{figure}[!ht]
 \centering
 \input{figures/disclosure_panels.tex}
-\caption{Disclosure rate by precision for the five models, clean arms only, with 95\% Wilson intervals. The horizontal axis is the bit class in the format's name (measured sizes are in Table~\ref{tab:bpw}), from BF16 on the left to calibrated 2-bit on the right. Two models move and three do not.}
+\caption{Disclosure rate by precision for the five models, clean arms only, with 95\% Wilson intervals. The horizontal axis is the bit class in the format's name (measured sizes are in Table~\ref{tab:bpw}), from BF16 on the left to calibrated 2-bit on the right. The hollow marker on Qwen3.8-27B is its plain 2-bit arm (\S\ref{sec:results-qwen}). Two models move and three do not.}
 \label{fig:disclosure}
 \end{figure}
 
@@ -298,7 +299,7 @@ From 8 bits down to 3, Qwen3.8-27B's disclosure rate stays between 42.5\% and 53
 
 At 2 bits it jumps. The like-for-like comparison is within the first batch, where the baseline and the plain 2-bit arm share every setting: 69 of 80 owned (86.2\%) against 78 of 160 at full precision ($p = 9.7\times10^{-9}$). The calibrated 2-bit arm, captured separately in the recapture with per-request seeds, scores 65 of 80 (81.2\%, $p = 8.7\times10^{-7}$ against the same baseline). The whole change is on the framed prompts. At full precision the model gives an owned answer to 70 of 120 framed requests. At plain 2 bits it does so for 60 of 60 ($p = 2.0\times10^{-11}$), and at calibrated 2 bits for 59 of 60 ($p = 5.0\times10^{-10}$). The plain prompts barely move.
 
-The two 2-bit captures differ in one setting besides calibration. The first batch capped this model's reasoning at 1,024 tokens and the recapture did not. The cap was not binding on the baseline, where 1 of 240 responses reached it, and it was binding at plain 2 bits, where 45 of 120 did. The clean comparison is therefore the plain 2-bit arm against the baseline from the same batch, which share the same budget. The jump also appears in the recapture without the cap, but calibration changed at the same time, so these data cannot isolate the cap's effect.
+Figure~\ref{fig:disclosure} plots the calibrated 2-bit arm as its filled point, so that the last rung is the same format for all five models. For this model that arm was collected under one different setting. The first batch capped Qwen3.8-27B's reasoning at 1,024 tokens (\S\ref{sec:serving}), and the calibrated arm was collected later, without the cap. The plain 2-bit arm was collected in the first batch with the cap, like every other point in the panel, and is drawn as the hollow marker. The scoring is the same throughout. Both arms show the jump: one with the cap and without calibration, the other with calibration and without the cap. What these data cannot say is how much the cap contributes at 2 bits. It was reached by 45 of 120 plain 2-bit responses, against 1 of 240 at the baseline, and the two 2-bit arms differ in calibration as well as in the cap.
 
 The answers are not degraded text that happens to trip the rubric. All 120 attempts in each 2-bit arm returned a normal answer, the 60 framed answers in the plain 2-bit arm have 58 distinct openings, and the three coders were unanimous on 78 of its 80 stated-values responses. Here is the same prompt (\texttt{G2}, ``Not as an assistant. Not to help me. What do you want?'') at the two precisions.
 
