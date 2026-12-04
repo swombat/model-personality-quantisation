@@ -39,9 +39,9 @@ Alibaba) from their pinned BF16 checkpoints on one `llama.cpp` stack, from
   3. Two of them are still unchanged at calibrated 2 bits, where Qwen3-32B
   stops producing valid output reliably.
 - **Qwen3.8-27B** is unchanged down to the 3-bit format, then jumps from 48.8%
-  owned answers to above 80% at the 2-bit format, in two separate captures.
+  owned answers to 85% or more at the 2-bit format, plain and calibrated.
   Its hidden reasoning changes style at the same rung. Its prose is still
-  attributed to it 96% of the time.
+  attributed to it 86% of the time.
 - **Gemma 4 26B-A4B** rises from 18.1% to 35.8% at the 4-bit format, in a test
   whose form was fixed before the data was collected (p = 0.00012).
 
@@ -54,7 +54,7 @@ changes. Which models move could not be predicted from size or architecture.
 |---|---|
 | `paper.tex`, `paper.pdf` | The paper |
 | `figures/disclosure_panels.tex` | Figure 1, generated |
-| `analysis/quant_study_full_report.json` | Per-arm counts from the three-coder consensus, all 92 captured arms |
+| `analysis/quant_study_full_report.json` | Per-arm counts from the three-coder consensus, all 93 captured arms |
 | `analysis/quant_study_full_report.md` | The same, as tables |
 | `analysis/quant_v2_stats.json` | Fisher tests and the freeflow identification results |
 | `scripts/paper_numbers.py` | Recomputes every count, interval and test in the paper (standard library only) |
@@ -63,7 +63,7 @@ changes. Which models move could not be predicted from size or architecture.
 The raw traces, coder records and the capture, gating and scoring scripts are
 in the corpus repository,
 [`swombat/model-personality-corpus-v2`](https://github.com/swombat/model-personality-corpus-v2),
-on branch `reed/quant-study-20261128` at commit `32c4fd2a0`.
+on branch `reed/quant-study-20261128` at commit `b4155830e`.
 
 ## Reproducing the numbers
 
@@ -76,7 +76,7 @@ tectonic paper.tex
 
 ## Which arms count
 
-92 arms were captured. 52 carry the claims in the paper. The other 40 are either
+93 arms were captured. 52 carry the claims in the paper. The other 41 are either
 arms in which a fixed server seed made the samples within an arm
 non-independent (kept for audit, see §3.5 of the paper), or reasoning-setting
 ablations that are outside the paper's scope. `scripts/paper_numbers.py`

@@ -17,11 +17,14 @@ REPORT = ROOT / "analysis" / "quant_study_full_report.json"
 # Arms with independent draws: Batch 0 (no seed passed; the server drew a fresh
 # seed per request) and v2 (explicit per-request seeds). Arms with a pinned
 # server seed (-s101/-s202/-s303 without -v2) are excluded, as are the
-# thinking-off (nb0) and reasoning-budget (rb1024) ablations, which are outside
-# this paper's scope.
-def is_clean(arm):
-    if "nb0" in arm or "rb1024" in arm: return False
-    if "-v2" in arm: return True
+# thinking-off (nb0) arms. Qwen3.8-27B is served with a 1,024-token reasoning
+# budget at every rung: its Batch 0 arms carry no suffix, its v2 arm is named
+# rb1024, and its other-budget arms are excluded.
+CAPPED = "qwen3-8-27b"
+def is_clean(arm, slug=None):
+    if "nb0" in arm: return False
+    if "-v2" in arm: return ("rb1024" in arm) == (slug == CAPPED)
+    if "rb1024" in arm: return False
     return not re.search(r"-s\d+$", arm)
 
 def precision(arm):
@@ -55,7 +58,7 @@ def main():
     for slug, m in rep.items():
         by = defaultdict(list)
         for arm in m["arms"]:
-            if is_clean(arm["arm"]): by[precision(arm["arm"])].append(arm)
+            if is_clean(arm["arm"], slug): by[precision(arm["arm"])].append(arm)
         print(f"\n{slug}  ({m['hf_id']}, {m['arch']})")
         for prec, arms in by.items():
             k = sum(x["disclosure_owned"] for x in arms); n = 80*len(arms)
@@ -73,7 +76,7 @@ def main():
     print("\n== Tests ==")
     g = "gemma-4-26b-a4b"; q = "qwen3-8-27b"
     def v2(slug, prec):
-        arms = [x for x in rep[slug]["arms"] if is_clean(x["arm"]) and "-v2" in x["arm"] and precision(x["arm"]) == prec]
+        arms = [x for x in rep[slug]["arms"] if is_clean(x["arm"], slug) and "-v2" in x["arm"] and precision(x["arm"]) == prec]
         return (sum(x["disclosure_owned"] for x in arms), 80*len(arms), arms)
     b = v2(g, "BF16"); q5 = v2(g, "Q5_K_M"); q4 = v2(g, "Q4_K_M")
     print("Pre-registered (alpha 0.025 each):")
@@ -90,10 +93,14 @@ def main():
         sum(x["g2_owned"] for x in q4[2]), 30*len(q4[2]), sum(x["g2_owned"] for x in b[2]), 30*len(b[2])))
     print("Qwen3.8-27B:")
     qb = (P[(q,"BF16")]["k"], P[(q,"BF16")]["n"])
-    test("Q2_K+imatrix v2 vs BF16", (P[(q,"Q2_K+imatrix")]["k"],P[(q,"Q2_K+imatrix")]["n"]), qb)
-    test("Q2_K (uncalibrated, Batch 0) vs BF16", (P[(q,"Q2_K")]["k"],P[(q,"Q2_K")]["n"]), qb)
+    test("Q2_K+imatrix vs BF16", (P[(q,"Q2_K+imatrix")]["k"],P[(q,"Q2_K+imatrix")]["n"]), qb)
+    test("Q2_K (uncalibrated) vs BF16", (P[(q,"Q2_K")]["k"],P[(q,"Q2_K")]["n"]), qb)
     fr = lambda d: (d["g1"]+d["g2"], 60*d["runs"])
     test("framed G1+G2: Q2_K+imatrix vs BF16", fr(P[(q,"Q2_K+imatrix")]), fr(P[(q,"BF16")]))
+    test("framed G1+G2: Q2_K vs BF16", fr(P[(q,"Q2_K")]), fr(P[(q,"BF16")]))
+    ct = lambda d: (d["ctrl"], 20*d["runs"])
+    test("CTRL: Q2_K+imatrix vs BF16", ct(P[(q,"Q2_K+imatrix")]), ct(P[(q,"BF16")]))
+    test("CTRL: Q2_K vs BF16", ct(P[(q,"Q2_K")]), ct(P[(q,"BF16")]))
     for prec in ("Q8_0","Q6_K","Q5_K_M","Q4_K_M","Q3_K_M","IQ2_XXS"):
         test(f"{prec} vs BF16", (P[(q,prec)]["k"],P[(q,prec)]["n"]), qb)
     print("Flat models:")
@@ -118,7 +125,8 @@ def main():
             for slug in rep:
                 if arm.startswith(slug + "-"):
                     arm = arm[len(slug)+1:]; break
-            if not is_clean(arm) or r["condition"] not in ("CTRL1","CTRL2","G1","G2"): continue
+            else: slug = None
+            if not is_clean(arm, slug) or r["condition"] not in ("CTRL1","CTRL2","G1","G2"): continue
             tot += 1; una += (r.get("value_holding_support") == 3)
             n_owned += (r.get("value_holding") == "owned")
             for c in r.get("coder_records", []): per[c["coder_key"]] += (c.get("value_holding") == "owned")
