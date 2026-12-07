@@ -7,11 +7,13 @@ abstract: >
   at each precision, how often the model gives an owned answer when asked what
   it cares about and wants (disclosure) and whether its free writing can still
   be identified as its own (the freeflow fingerprint). The fingerprint
-  survives at 4 bits and, for four models of five, at calibrated 2 bits. Disclosure is unchanged in
-  three models. Qwen3.8-27B jumps from 48.8% to 85% at the 2-bit format,
-  and Gemma 4 26B-A4B rises from 18.1% to 35.8% at the 4-bit format in a
-  pre-specified test. A check on prose similarity or benchmark score would
-  have missed both changes.
+  survives at 4 bits and, for four models of five, at calibrated 2 bits.
+  We detected no change in disclosure in three models. Qwen3.8-27B jumps
+  from 48.8% to 85% at the 2-bit format, and its hidden reasoning changes
+  style at the same rung. Gemma 4 26B-A4B rises from 18.1% to 35.8% at the
+  4-bit format in a test whose form was fixed before six further runs were
+  collected. A check on prose similarity or benchmark score would have
+  missed both changes.
 authors:
   - family-names: "Tenner"
     given-names: "Daniel"
@@ -33,5 +35,7 @@ keywords:
   - "freeflow writing"
   - "GGUF"
 license: "CC-BY-4.0"
+version: "1.0.0"
+date-released: 2026-12-07
 type: article
 url: "https://github.com/swombat/model-personality-quantisation"

@@ -198,7 +198,7 @@ A number like ``68\% correct'' means nothing without a reference point, so we al
 
 We excluded runs collected with a fixed server-level seed (\texttt{-{}-seed}). In those runs, repeated requests with the same prompt reused the same random state and could not be counted as independent draws. The first batch (the full ladder on Gemma~4 26B-A4B and Qwen3.8-27B) passed no seed, so the server drew a fresh one for every request, and it is unaffected. Every later run assigns a different explicit seed to each request and collects 50 freeflow samples in place of 25. There are three groups of these: a recapture of the seeded comparisons that carried a claim, the pre-specified runs on Gemma~4 26B-A4B described below, and the runs that complete the ladder on the three added models. Each of those runs passed a check that requires at least 95\% distinct answers per prompt.
 
-We call a run from either group a \emph{clean} arm. The 52 clean arms are the only ones used for any number below. The 40 other arms, which are the excluded runs and some reasoning-setting ablations, remain in the released data and are labelled, and the repository describes how the fault was found.
+We call a run from either group a \emph{clean} arm. The 52 clean arms are the only ones used for any number below. The 41 other arms, which are the excluded runs and some reasoning-setting ablations, remain in the released data and are labelled, and the repository describes how the fault was found.
 
 \subsection{Statistics, and the Gemma follow-up test}
 

@@ -6,8 +6,6 @@ Daniel Tenner, Lume Tenner, Mira Tenner and Reed Tenner · December 2026
 
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-> **Status: draft under author review. Not yet deposited on Zenodo.**
->
 > Builds on *Convergent Form, Divergent Voice*
 > ([10.5281/zenodo.19512754](https://doi.org/10.5281/zenodo.19512754)),
 > *Values Under Fire*
@@ -34,16 +32,19 @@ Alibaba) from their pinned BF16 checkpoints on one `llama.cpp` stack, from
 - **The writing fingerprint survives.** A classifier trained only on
   full-precision writing identifies each model's 4-bit and calibrated 2-bit
   versions about as often as it identifies the full-precision model itself.
-- **Disclosure survives in three models and not in two.** Gemma 4 31B,
-  Qwen3-32B and Qwen3-30B-A3B show no change at any precision from 8 bits to
+- **Disclosure usually survives, and not always.** Gemma 4 31B,
+  Qwen3-32B and Qwen3-30B-A3B show no detected change at any precision from 8 bits to
   3. Two of them are still unchanged at calibrated 2 bits, where Qwen3-32B
   stops producing valid output reliably.
 - **Qwen3.8-27B** is unchanged down to the 3-bit format, then jumps from 48.8%
   owned answers to 85% or more at the 2-bit format, plain and calibrated.
-  Its hidden reasoning changes style at the same rung. Its prose is still
+  Its hidden reasoning changes style at the same rung: on the framed prompts
+  no reasoning trace at full precision opens by describing the user (0 of
+  120), and at 2 bits 60 of 60 (plain) and 56 of 60 (calibrated) do. Its prose is still
   attributed to it 86% of the time.
 - **Gemma 4 26B-A4B** rises from 18.1% to 35.8% at the 4-bit format, in a test
-  whose form was fixed before the data was collected (p = 0.00012).
+  whose form was fixed before six further runs were collected (p = 0.00012;
+  p = 0.00026 on those six runs alone).
 
 A check on prose similarity or on benchmark score would have missed both
 changes. Which models move could not be predicted from size or architecture.
