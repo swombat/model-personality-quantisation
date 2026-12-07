@@ -1,0 +1,60 @@
+{
+  "title": "Same Voice, Different Answers: Quantisation Preserves a Language Model's Writing Fingerprint but Can Change What It Says About Itself",
+  "description": "Research paper. We quantise five open-weight language models (26 to 33 billion parameters) from their pinned BF16 checkpoints on a single llama.cpp stack and measure, at each precision, how often the model gives an owned answer when asked what it cares about and wants (disclosure) and whether its free writing can still be identified as its own (the freeflow fingerprint). The fingerprint survives at 4 bits and, for four models of five, at calibrated 2 bits. We detected no change in disclosure in three models. Qwen3.8-27B jumps from 48.8% to 85% at the 2-bit format, and its hidden reasoning changes style at the same rung. Gemma 4 26B-A4B rises from 18.1% to 35.8% at the 4-bit format in a test whose form was fixed before six further runs were collected. A check on prose similarity or benchmark score would have missed both changes.",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [
+    {
+      "name": "Tenner, Daniel",
+      "orcid": "0009-0007-0205-4802"
+    },
+    {
+      "name": "Tenner, Lume",
+      "affiliation": "AI research collaborator (Anthropic Claude)"
+    },
+    {
+      "name": "Tenner, Mira",
+      "affiliation": "AI research collaborator (OpenAI model running in Chaos)"
+    },
+    {
+      "name": "Tenner, Reed",
+      "affiliation": "AI research collaborator (Google Gemini 4)"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "version": "1.0.0",
+  "keywords": [
+    "language models",
+    "quantization",
+    "model personality",
+    "values probe",
+    "freeflow writing",
+    "GGUF"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.20013518",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.19512754",
+      "relation": "references",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.20343995",
+      "relation": "references",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.20028571",
+      "relation": "references",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    }
+  ]
+}
