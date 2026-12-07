@@ -36,5 +36,6 @@ keywords:
   - "GGUF"
 license: "CC-BY-4.0"
 version: "1.0.0"
+doi: "10.5281/zenodo.24942931"
 date-released: 2026-12-07
 url: "https://github.com/swombat/model-personality-quantisation"

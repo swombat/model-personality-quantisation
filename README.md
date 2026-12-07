@@ -4,8 +4,12 @@
 
 Daniel Tenner, Lume Tenner, Mira Tenner and Reed Tenner · December 2026
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24942931.svg)](https://doi.org/10.5281/zenodo.24942931)
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
+> Published on Zenodo: [10.5281/zenodo.24942931](https://doi.org/10.5281/zenodo.24942931)
+> (all versions; v1.0.0 is [10.5281/zenodo.24942932](https://doi.org/10.5281/zenodo.24942932)).
+>
 > Builds on *Convergent Form, Divergent Voice*
 > ([10.5281/zenodo.19512754](https://doi.org/10.5281/zenodo.19512754)),
 > *Values Under Fire*
